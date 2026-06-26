@@ -5,7 +5,9 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ config('app.name', 'Laravel') }}</title>
+        <title>{{ isset($title) ? $title . ' | ' : '' }}{{ config('app.name', 'SIKEMA') }} - Sistem Informasi Pelaporan Keuangan Multi Cabang</title>
+        <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+        <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon.png') }}">
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
@@ -22,8 +24,10 @@
             <div class="flex-1 flex flex-col min-w-0 md:pl-64">
                 
                 <!-- Mobile Header Topbar -->
-                <header class="md:hidden bg-white border-b border-gray-100 flex items-center justify-between px-4 py-3 sticky top-0 z-30 shadow-sm">
-                    <span class="font-bold text-lg text-gray-900 tracking-tight">{{ config('app.name', 'SIKEMA') }}</span>
+                <header class="md:hidden bg-white border-b border-gray-100 flex items-center justify-between px-4 py-2.5 sticky top-0 z-30 shadow-sm">
+                    <a href="{{ route('dashboard') }}" class="flex items-center">
+                        <x-application-logo class="block h-8 w-auto" />
+                    </a>
                     <button @click="sidebarOpen = !sidebarOpen" class="p-2 rounded-lg text-gray-500 hover:bg-gray-50 focus:outline-none transition">
                         <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                             <path :class="{'hidden': sidebarOpen, 'inline-flex': !sidebarOpen }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />

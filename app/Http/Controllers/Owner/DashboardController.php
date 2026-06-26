@@ -17,6 +17,30 @@ class DashboardController extends Controller
             abort(403, 'Hanya Owner yang dapat mengakses halaman ini.');
         }
 
+        $data = $this->getDashboardData();
+
+        return view('owner.dashboard', $data);
+    }
+
+    /**
+     * Return JSON data for AJAX polling.
+     */
+    public function apiData()
+    {
+        if (auth()->user()->role !== 'owner') {
+            abort(403, 'Hanya Owner yang dapat mengakses halaman ini.');
+        }
+
+        $data = $this->getDashboardData();
+
+        return response()->json($data);
+    }
+
+    /**
+     * Fetch and compile dynamic dashboard data.
+     */
+    private function getDashboardData()
+    {
         // Get all branches with sum of revenues and expenses
         $branches = Branch::withSum('revenues', 'amount')
             ->withSum('expenses', 'amount')
@@ -57,13 +81,13 @@ class DashboardController extends Controller
             $worstBranch = $activeBranches->sortBy('gross_profit')->first();
         }
 
-        return view('owner.dashboard', compact(
-            'totalRevenue',
-            'totalExpense',
-            'grossProfit',
-            'profitMargin',
-            'bestBranch',
-            'worstBranch'
-        ));
+        return [
+            'totalRevenue' => $totalRevenue,
+            'totalExpense' => $totalExpense,
+            'grossProfit' => $grossProfit,
+            'profitMargin' => $profitMargin,
+            'bestBranch' => $bestBranch,
+            'worstBranch' => $worstBranch,
+        ];
     }
 }

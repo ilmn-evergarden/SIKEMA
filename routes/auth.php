@@ -59,6 +59,7 @@ Route::middleware(['auth', 'role:owner'])
     ->group(function () {
 
         Route::get('/dashboard', [\App\Http\Controllers\Owner\DashboardController::class, 'index'])->name('owner.dashboard');
+        Route::get('/dashboard/api-data', [\App\Http\Controllers\Owner\DashboardController::class, 'apiData'])->name('owner.dashboard.api-data');
 
         Route::resource('branches', BranchController::class);
 

@@ -5,6 +5,18 @@
         </h2>
     </x-slot>
 
+    <!-- Custom CSS styles for AJAX update micro-animations -->
+    <style>
+        @keyframes pulse-highlight {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); text-shadow: 0 0 10px rgba(99, 102, 241, 0.3); }
+            100% { transform: scale(1); }
+        }
+        .highlight-update {
+            animation: pulse-highlight 0.6s ease-in-out;
+        }
+    </style>
+
     <div class="py-6">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             
@@ -33,7 +45,7 @@
                         </svg>
                     </div>
                     <span class="text-xs text-gray-400 font-semibold uppercase tracking-wider">Total Pendapatan</span>
-                    <h3 class="text-2xl font-black text-gray-900 mt-2">
+                    <h3 id="total-revenue" class="text-2xl font-black text-gray-900 mt-2 transition duration-300">
                         Rp {{ number_format($totalRevenue, 2, ',', '.') }}
                     </h3>
                     <span class="text-xs text-emerald-600 mt-4 flex items-center gap-1 font-medium">
@@ -50,7 +62,7 @@
                         </svg>
                     </div>
                     <span class="text-xs text-gray-400 font-semibold uppercase tracking-wider">Total Belanja Stok</span>
-                    <h3 class="text-2xl font-black text-gray-900 mt-2">
+                    <h3 id="total-expense" class="text-2xl font-black text-gray-900 mt-2 transition duration-300">
                         Rp {{ number_format($totalExpense, 2, ',', '.') }}
                     </h3>
                     <span class="text-xs text-rose-600 mt-4 flex items-center gap-1 font-medium">
@@ -61,24 +73,22 @@
 
                 <!-- Consolidated Gross Profit -->
                 <div class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm flex flex-col justify-between relative overflow-hidden transition hover:shadow-md">
-                    @if ($grossProfit >= 0)
-                        <div class="absolute -right-3 -top-3 w-16 h-16 bg-teal-50 rounded-full flex items-center justify-center text-teal-500 opacity-70">
+                    <div id="gross-profit-icon-container" class="absolute -right-3 -top-3 w-16 h-16 rounded-full flex items-center justify-center opacity-70 {{ $grossProfit >= 0 ? 'bg-teal-50 text-teal-500' : 'bg-red-50 text-red-500' }}">
+                        @if ($grossProfit >= 0)
                             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
                             </svg>
-                        </div>
-                    @else
-                        <div class="absolute -right-3 -top-3 w-16 h-16 bg-red-50 rounded-full flex items-center justify-center text-red-500 opacity-70">
+                        @else
                             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"></path>
                             </svg>
-                        </div>
-                    @endif
+                        @endif
+                    </div>
                     <span class="text-xs text-gray-400 font-semibold uppercase tracking-wider">Gross Profit</span>
-                    <h3 class="text-2xl font-black mt-2 {{ $grossProfit >= 0 ? 'text-teal-600' : 'text-red-600' }}">
+                    <h3 id="gross-profit" class="text-2xl font-black mt-2 transition duration-300 {{ $grossProfit >= 0 ? 'text-teal-600' : 'text-red-600' }}">
                         Rp {{ number_format($grossProfit, 2, ',', '.') }}
                     </h3>
-                    <span class="text-xs mt-4 font-semibold {{ $grossProfit >= 0 ? 'text-teal-600' : 'text-red-500' }}">
+                    <span id="gross-profit-status" class="text-xs mt-4 font-semibold transition duration-300 {{ $grossProfit >= 0 ? 'text-teal-600' : 'text-red-500' }}">
                         {{ $grossProfit >= 0 ? 'Surplus Penjualan' : 'Defisit Keuangan' }}
                     </span>
                 </div>
@@ -91,7 +101,7 @@
                         </svg>
                     </div>
                     <span class="text-xs text-gray-400 font-semibold uppercase tracking-wider">Profit Margin</span>
-                    <h3 class="text-2xl font-black text-gray-900 mt-2">
+                    <h3 id="profit-margin" class="text-2xl font-black text-gray-900 mt-2 transition duration-300">
                         {{ number_format($profitMargin, 2, ',', '.') }}%
                     </h3>
                     @php
@@ -108,7 +118,7 @@
                             $marginColor = 'text-amber-500';
                         }
                     @endphp
-                    <span class="text-xs mt-4 font-bold {{ $marginColor }}">
+                    <span id="profit-margin-status" class="text-xs mt-4 font-bold transition duration-300 {{ $marginColor }}">
                         Status: {{ $marginStatus }}
                     </span>
                 </div>
@@ -131,25 +141,25 @@
                         </span>
                         <h4 class="text-sm font-bold text-gray-800 uppercase tracking-wider">Cabang Terbaik (Gross Profit)</h4>
                     </div>
-                    @if ($bestBranch)
-                        <div class="mt-4">
-                            <h3 class="text-2xl font-black text-gray-900">{{ $bestBranch['branch']->name }}</h3>
-                            <p class="text-xs text-gray-500 mt-1">Kota: {{ $bestBranch['branch']->city }} | {{ $bestBranch['branch']->address }}</p>
+                    <div id="best-branch-container">
+                        @if ($bestBranch)
+                            <h3 id="best-branch-name" class="text-2xl font-black text-gray-900 transition duration-300">{{ $bestBranch['branch']->name }}</h3>
+                            <p id="best-branch-city" class="text-xs text-gray-500 mt-1">Kota: {{ $bestBranch['branch']->city }} | {{ $bestBranch['branch']->address }}</p>
                             
                             <div class="grid grid-cols-2 gap-4 mt-6">
                                 <div>
                                     <span class="text-xs text-gray-400 block font-semibold">Gross Profit</span>
-                                    <span class="text-base font-bold text-emerald-600">Rp {{ number_format($bestBranch['gross_profit'], 2, ',', '.') }}</span>
+                                    <span id="best-branch-gp" class="text-base font-bold text-emerald-600 transition duration-300">Rp {{ number_format($bestBranch['gross_profit'], 2, ',', '.') }}</span>
                                 </div>
                                 <div>
                                     <span class="text-xs text-gray-400 block font-semibold">Profit Margin</span>
-                                    <span class="text-base font-bold text-gray-700">{{ number_format($bestBranch['margin'], 2, ',', '.') }}%</span>
+                                    <span id="best-branch-margin" class="text-base font-bold text-gray-700 transition duration-300">{{ number_format($bestBranch['margin'], 2, ',', '.') }}%</span>
                                 </div>
                             </div>
-                        </div>
-                    @else
-                        <p class="text-gray-400 text-sm mt-4">Belum ada data transaksi untuk menentukan cabang terbaik.</p>
-                    @endif
+                        @else
+                            <p id="best-branch-empty" class="text-gray-400 text-sm mt-4">Belum ada data transaksi untuk menentukan cabang terbaik.</p>
+                        @endif
+                    </div>
                 </div>
 
                 <!-- Worst Branch Spotlight Card -->
@@ -167,25 +177,25 @@
                         </span>
                         <h4 class="text-sm font-bold text-gray-800 uppercase tracking-wider">Cabang Terburuk (Gross Profit)</h4>
                     </div>
-                    @if ($worstBranch)
-                        <div class="mt-4">
-                            <h3 class="text-2xl font-black text-gray-900">{{ $worstBranch['branch']->name }}</h3>
-                            <p class="text-xs text-gray-500 mt-1">Kota: {{ $worstBranch['branch']->city }} | {{ $worstBranch['branch']->address }}</p>
+                    <div id="worst-branch-container">
+                        @if ($worstBranch)
+                            <h3 id="worst-branch-name" class="text-2xl font-black text-gray-900 transition duration-300">{{ $worstBranch['branch']->name }}</h3>
+                            <p id="worst-branch-city" class="text-xs text-gray-500 mt-1">Kota: {{ $worstBranch['branch']->city }} | {{ $worstBranch['branch']->address }}</p>
                             
                             <div class="grid grid-cols-2 gap-4 mt-6">
                                 <div>
                                     <span class="text-xs text-gray-400 block font-semibold">Gross Profit</span>
-                                    <span class="text-base font-bold text-rose-600">Rp {{ number_format($worstBranch['gross_profit'], 2, ',', '.') }}</span>
+                                    <span id="worst-branch-gp" class="text-base font-bold text-rose-600 transition duration-300">Rp {{ number_format($worstBranch['gross_profit'], 2, ',', '.') }}</span>
                                 </div>
                                 <div>
                                     <span class="text-xs text-gray-400 block font-semibold">Profit Margin</span>
-                                    <span class="text-base font-bold text-gray-700">{{ number_format($worstBranch['margin'], 2, ',', '.') }}%</span>
+                                    <span id="worst-branch-margin" class="text-base font-bold text-gray-700 transition duration-300">{{ number_format($worstBranch['margin'], 2, ',', '.') }}%</span>
                                 </div>
                             </div>
-                        </div>
-                    @else
-                        <p class="text-gray-400 text-sm mt-4">Belum ada data transaksi untuk menentukan cabang terburuk.</p>
-                    @endif
+                        @else
+                            <p id="worst-branch-empty" class="text-gray-400 text-sm mt-4">Belum ada data transaksi untuk menentukan cabang terburuk.</p>
+                        @endif
+                    </div>
                 </div>
             </div>
 
@@ -260,4 +270,170 @@
             </div>
         </div>
     </div>
+
+    <!-- AJAX Polling Script Block -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const pollingInterval = 8000; // Poll data every 8 seconds
+
+            // Formatter helpers
+            function formatRupiah(value) {
+                return 'Rp ' + new Intl.NumberFormat('id-ID', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }).format(value);
+            }
+
+            function formatMargin(value) {
+                return new Intl.NumberFormat('id-ID', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }).format(value) + '%';
+            }
+
+            // Updates text with a micro-pulse animation if the value has changed
+            function updateElement(el, newText, newClasses = null) {
+                if (el && el.innerText.trim() !== newText.trim()) {
+                    el.innerText = newText;
+                    if (newClasses) {
+                        el.className = newClasses;
+                    }
+                    
+                    // Restart CSS pulse animation
+                    el.classList.remove('highlight-update');
+                    void el.offsetWidth; // Force layout reflow
+                    el.classList.add('highlight-update');
+                }
+            }
+
+            function fetchDashboardUpdates() {
+                fetch('{{ route('owner.dashboard.api-data') }}')
+                    .then(response => {
+                        if (!response.ok) throw new Error('Network response was not ok');
+                        return response.json();
+                    })
+                    .then(data => {
+                        // 1. Total Revenue Card
+                        updateElement(
+                            document.getElementById('total-revenue'),
+                            formatRupiah(data.totalRevenue)
+                        );
+
+                        // 2. Total Expense Card
+                        updateElement(
+                            document.getElementById('total-expense'),
+                            formatRupiah(data.totalExpense)
+                        );
+
+                        // 3. Gross Profit Card
+                        const gpEl = document.getElementById('gross-profit');
+                        const gpStatusEl = document.getElementById('gross-profit-status');
+                        const gpIconContainer = document.getElementById('gross-profit-icon-container');
+                        const formattedGP = formatRupiah(data.grossProfit);
+                        const gpStatusText = data.grossProfit >= 0 ? 'Surplus Penjualan' : 'Defisit Keuangan';
+
+                        if (data.grossProfit >= 0) {
+                            updateElement(gpEl, formattedGP, 'text-2xl font-black mt-2 text-teal-600 transition duration-300');
+                            updateElement(gpStatusEl, gpStatusText, 'text-xs mt-4 font-semibold text-teal-600 transition duration-300');
+                            if (gpIconContainer) {
+                                gpIconContainer.className = "absolute -right-3 -top-3 w-16 h-16 rounded-full flex items-center justify-center opacity-70 bg-teal-50 text-teal-500";
+                                gpIconContainer.innerHTML = `<svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>`;
+                            }
+                        } else {
+                            updateElement(gpEl, formattedGP, 'text-2xl font-black mt-2 text-red-600 transition duration-300');
+                            updateElement(gpStatusEl, gpStatusText, 'text-xs mt-4 font-semibold text-red-500 transition duration-300');
+                            if (gpIconContainer) {
+                                gpIconContainer.className = "absolute -right-3 -top-3 w-16 h-16 rounded-full flex items-center justify-center opacity-70 bg-red-50 text-red-500";
+                                gpIconContainer.innerHTML = `<svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"></path></svg>`;
+                            }
+                        }
+
+                        // 4. Profit Margin Card
+                        const marginEl = document.getElementById('profit-margin');
+                        const marginStatusEl = document.getElementById('profit-margin-status');
+                        updateElement(marginEl, formatMargin(data.profitMargin));
+
+                        let marginStatusText = 'Status: Rugi';
+                        let marginStatusClasses = 'text-xs mt-4 font-bold text-red-600 transition duration-300';
+                        if (data.profitMargin > 20) {
+                            marginStatusText = 'Status: Sangat Sehat';
+                            marginStatusClasses = 'text-xs mt-4 font-bold text-emerald-600 transition duration-300';
+                        } else if (data.profitMargin >= 10) {
+                            marginStatusText = 'Status: Stabil';
+                            marginStatusClasses = 'text-xs mt-4 font-bold text-blue-600 transition duration-300';
+                        } else if (data.profitMargin >= 0) {
+                            marginStatusText = 'Status: Waspada';
+                            marginStatusClasses = 'text-xs mt-4 font-bold text-amber-500 transition duration-300';
+                        }
+                        updateElement(marginStatusEl, marginStatusText, marginStatusClasses);
+
+                        // 5. Best Branch Spotlight Card
+                        const bestContainer = document.getElementById('best-branch-container');
+                        if (data.bestBranch) {
+                            if (document.getElementById('best-branch-name')) {
+                                updateElement(document.getElementById('best-branch-name'), data.bestBranch.branch.name);
+                                updateElement(document.getElementById('best-branch-city'), `Kota: ${data.bestBranch.branch.city} | ${data.bestBranch.branch.address}`);
+                                updateElement(document.getElementById('best-branch-gp'), formatRupiah(data.bestBranch.gross_profit));
+                                updateElement(document.getElementById('best-branch-margin'), formatMargin(data.bestBranch.margin));
+                            } else {
+                                bestContainer.innerHTML = `
+                                    <h3 id="best-branch-name" class="text-2xl font-black text-gray-900 transition duration-300">${data.bestBranch.branch.name}</h3>
+                                    <p id="best-branch-city" class="text-xs text-gray-500 mt-1">Kota: ${data.bestBranch.branch.city} | ${data.bestBranch.branch.address}</p>
+                                    
+                                    <div class="grid grid-cols-2 gap-4 mt-6">
+                                        <div>
+                                            <span class="text-xs text-gray-400 block font-semibold">Gross Profit</span>
+                                            <span id="best-branch-gp" class="text-base font-bold text-emerald-600 transition duration-300">${formatRupiah(data.bestBranch.gross_profit)}</span>
+                                        </div>
+                                        <div>
+                                            <span class="text-xs text-gray-400 block font-semibold">Profit Margin</span>
+                                            <span id="best-branch-margin" class="text-base font-bold text-gray-700 transition duration-300">${formatMargin(data.bestBranch.margin)}</span>
+                                        </div>
+                                    </div>
+                                `;
+                            }
+                        } else {
+                            if (!document.getElementById('best-branch-empty')) {
+                                bestContainer.innerHTML = `<p id="best-branch-empty" class="text-gray-400 text-sm mt-4">Belum ada data transaksi untuk menentukan cabang terbaik.</p>`;
+                            }
+                        }
+
+                        // 6. Worst Branch Spotlight Card
+                        const worstContainer = document.getElementById('worst-branch-container');
+                        if (data.worstBranch) {
+                            if (document.getElementById('worst-branch-name')) {
+                                updateElement(document.getElementById('worst-branch-name'), data.worstBranch.branch.name);
+                                updateElement(document.getElementById('worst-branch-city'), `Kota: ${data.worstBranch.branch.city} | ${data.worstBranch.branch.address}`);
+                                updateElement(document.getElementById('worst-branch-gp'), formatRupiah(data.worstBranch.gross_profit));
+                                updateElement(document.getElementById('worst-branch-margin'), formatMargin(data.worstBranch.margin));
+                            } else {
+                                worstContainer.innerHTML = `
+                                    <h3 id="worst-branch-name" class="text-2xl font-black text-gray-900 transition duration-300">${data.worstBranch.branch.name}</h3>
+                                    <p id="worst-branch-city" class="text-xs text-gray-500 mt-1">Kota: ${data.worstBranch.branch.city} | ${data.worstBranch.branch.address}</p>
+                                    
+                                    <div class="grid grid-cols-2 gap-4 mt-6">
+                                        <div>
+                                            <span class="text-xs text-gray-400 block font-semibold">Gross Profit</span>
+                                            <span id="worst-branch-gp" class="text-base font-bold text-rose-600 transition duration-300">${formatRupiah(data.worstBranch.gross_profit)}</span>
+                                        </div>
+                                        <div>
+                                            <span class="text-xs text-gray-400 block font-semibold">Profit Margin</span>
+                                            <span id="worst-branch-margin" class="text-base font-bold text-gray-700 transition duration-300">${formatMargin(data.worstBranch.margin)}</span>
+                                        </div>
+                                    </div>
+                                `;
+                            }
+                        } else {
+                            if (!document.getElementById('worst-branch-empty')) {
+                                worstContainer.innerHTML = `<p id="worst-branch-empty" class="text-gray-400 text-sm mt-4">Belum ada data transaksi untuk menentukan cabang terburuk.</p>`;
+                            }
+                        }
+                    })
+                    .catch(err => console.error('Error fetching dashboard updates:', err));
+            }
+
+            // Start polling loop
+            setInterval(fetchDashboardUpdates, pollingInterval);
+        });
+    </script>
 </x-app-layout>

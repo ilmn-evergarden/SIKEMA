@@ -99,11 +99,11 @@
     <div>
         <!-- Brand logo / header -->
         <div class="h-16 flex items-center px-6 border-b border-gray-50 bg-white">
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-3">
-                <x-application-logo class="block h-7 w-auto fill-current text-blue-600" />
-                <span class="font-extrabold text-lg text-gray-900 tracking-tight">SIKEMA</span>
+            <a href="{{ route('dashboard') }}" class="flex items-center">
+                <x-application-logo class="block h-10 w-auto" />
             </a>
         </div>
+
 
         <!-- Sidebar Navigation Menu Items -->
         <nav class="p-4 space-y-1">
